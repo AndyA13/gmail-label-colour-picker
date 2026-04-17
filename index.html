@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gmail Label Color Picker</title>
+<style>
+    :root {
+        --border: #d0d7de;
+        --text: #24292f;
+        --muted: #57606a;
+        --bg: #f6f8fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p.lead { margin: 0 0 24px; color: var(--muted); }
+
+    .preview-panel {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 24px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        z-index: 10;
+    }
+    .preview-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: center;
+    }
+    .preview-label {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        border: 1px solid rgba(0,0,0,0.08);
+    }
+    .preview-label.large {
+        padding: 8px 16px;
+        font-size: 16px;
+    }
+    .selections {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .selection {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+    .selection .chip {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+    }
+    .selection code {
+        font-family: "SF Mono", Consolas, monospace;
+        background: var(--bg);
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 12px;
+    }
+
+    .mode-toggle {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .mode-toggle button {
+        background: #fff;
+        border: none;
+        padding: 6px 12px;
+        font-size: 13px;
+        cursor: pointer;
+        color: var(--text);
+    }
+    .mode-toggle button.active {
+        background: #0969da;
+        color: #fff;
+    }
+
+    .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 8px;
+    }
+    .swatch {
+        position: relative;
+        aspect-ratio: 2 / 1;
+        border-radius: 6px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 6px;
+        font-family: "SF Mono", Consolas, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        transition: transform 0.08s, box-shadow 0.08s;
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+    .swatch:hover {
+        transform: translateY(-1px);
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1), 0 3px 8px rgba(0,0,0,0.15);
+    }
+    .swatch.selected-bg {
+        border-color: #0969da;
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1), 0 0 0 2px rgba(9,105,218,0.3);
+    }
+    .swatch.selected-text {
+        border-color: #cf222e;
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1), 0 0 0 2px rgba(207,34,46,0.3);
+    }
+    .swatch.selected-bg.selected-text {
+        border-color: #8250df;
+    }
+    .swatch .badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        gap: 3px;
+    }
+    .swatch .badge span {
+        font-size: 9px;
+        font-weight: 700;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background: rgba(255,255,255,0.9);
+        color: #24292f;
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+    .swatch .hex {
+        background: rgba(255,255,255,0.85);
+        color: #000;
+        padding: 2px 6px;
+        border-radius: 3px;
+        border: 1px solid rgba(0,0,0,0.08);
+    }
+</style>
+</head>
+<body>
+
+<h1>Gmail Label Color Picker</h1>
+<p class="lead">
+    All 96 colors permitted by the Gmail API for label <code>backgroundColor</code> and <code>textColor</code>.
+    Click a swatch to set the background; shift-click (or use the toggle) to set the text color.
+</p>
+
+<div class="preview-panel">
+    <div class="preview-row">
+        <div>
+            <div class="preview-label" id="previewSmall">Action Required</div>
+            <div style="height: 8px"></div>
+            <div class="preview-label large" id="previewLarge">Action Required</div>
+        </div>
+
+        <div class="selections">
+            <div class="selection">
+                <span class="chip" id="bgChip"></span>
+                <div>
+                    <div style="font-size: 11px; color: var(--muted)">backgroundColor</div>
+                    <code id="bgHex">#ffad47</code>
+                </div>
+            </div>
+            <div class="selection">
+                <span class="chip" id="textChip"></span>
+                <div>
+                    <div style="font-size: 11px; color: var(--muted)">textColor</div>
+                    <code id="textHex">#000000</code>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div style="font-size: 11px; color: var(--muted); margin-bottom: 4px">Click sets</div>
+            <div class="mode-toggle">
+                <button id="modeBg" class="active">Background</button>
+                <button id="modeText">Text</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="swatches" id="swatches"></div>
+
+<script>
+    const COLORS = [
+        "#000000", "#434343", "#464646", "#666666", "#999999", "#cccccc", "#c2c2c2",
+        "#e7e7e7", "#efefef", "#f3f3f3", "#ffffff",
+        "#fb4c2f", "#ff7537", "#ffad47", "#ffad46", "#ffbc6b", "#fad165",
+        "#fcda83", "#f2c960", "#fbe983", "#16a766", "#16a765", "#43d692",
+        "#42d692", "#44b984", "#68dfa9", "#89d3b2", "#a0eac9", "#3dc789",
+        "#149e60", "#4a86e8", "#4986e7", "#6d9eeb", "#a4c2f4", "#c9daf8",
+        "#3c78d8", "#2da2bb", "#a479e2", "#b694e8", "#d0bcf1", "#e4d7f5",
+        "#b99aff", "#8e63ce", "#f691b3", "#f691b2", "#f7a7c0", "#fbc8d9",
+        "#fcdee8", "#fbd3e0", "#e07798",
+        "#f6c5be", "#efa093", "#ffd6a2", "#ffdeb5", "#ffc8af", "#ffe6c7",
+        "#fce8b3", "#fcda83", "#fef1d1", "#fdedc1", "#b9e4d0", "#c6f3de",
+        "#b3efd3", "#a2dcc1", "#98d7e4", "#b6cff5", "#e3d7ff",
+        "#cc3a21", "#eaa041", "#f2c960", "#3c78d8",
+        "#ac2b16", "#cf8933", "#d5ae49", "#0b804b", "#2a9c68", "#285bac",
+        "#653e9b", "#b65775",
+        "#822111", "#a46a21", "#aa8831", "#076239", "#1a764d", "#1c4587",
+        "#41236d", "#83334c",
+        "#0d3472", "#0d3b44", "#3d188e", "#711a36", "#8a1c0a", "#7a2e0b",
+        "#7a4706", "#594c05", "#684e07", "#0b4f30", "#04502e",
+        "#994a64", "#662e37", "#ebdbde", "#cca6ac", "#094228", "#f2b2a8"
+    ];
+    const UNIQUE_COLORS = [...new Set(COLORS)];
+
+    let mode = "bg";
+    let bg = "#ffad47";
+    let text = "#000000";
+
+    const swatchesEl = document.getElementById("swatches");
+    const previewSmall = document.getElementById("previewSmall");
+    const previewLarge = document.getElementById("previewLarge");
+    const bgHex = document.getElementById("bgHex");
+    const textHex = document.getElementById("textHex");
+    const bgChip = document.getElementById("bgChip");
+    const textChip = document.getElementById("textChip");
+    const modeBg = document.getElementById("modeBg");
+    const modeText = document.getElementById("modeText");
+
+    function isLight(hex) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+    }
+
+    function render() {
+        previewSmall.style.backgroundColor = bg;
+        previewSmall.style.color = text;
+        previewLarge.style.backgroundColor = bg;
+        previewLarge.style.color = text;
+        bgHex.textContent = bg;
+        textHex.textContent = text;
+        bgChip.style.backgroundColor = bg;
+        textChip.style.backgroundColor = text;
+
+        document.querySelectorAll(".swatch").forEach(el => {
+            const hex = el.dataset.hex;
+            el.classList.toggle("selected-bg", hex === bg);
+            el.classList.toggle("selected-text", hex === text);
+            const badge = el.querySelector(".badge");
+            badge.innerHTML = "";
+            if (hex === bg) badge.insertAdjacentHTML("beforeend", "<span>BG</span>");
+            if (hex === text) badge.insertAdjacentHTML("beforeend", "<span>TXT</span>");
+        });
+    }
+
+    function setMode(m) {
+        mode = m;
+        modeBg.classList.toggle("active", m === "bg");
+        modeText.classList.toggle("active", m === "text");
+    }
+
+    modeBg.addEventListener("click", () => setMode("bg"));
+    modeText.addEventListener("click", () => setMode("text"));
+
+    UNIQUE_COLORS.forEach(hex => {
+        const el = document.createElement("div");
+        el.className = "swatch";
+        el.dataset.hex = hex;
+        el.style.backgroundColor = hex;
+        el.style.color = isLight(hex) ? "#000" : "#fff";
+        el.innerHTML = `
+            <div class="badge"></div>
+            <span class="hex">${hex}</span>
+        `;
+        el.addEventListener("click", e => {
+            const pickText = e.shiftKey || mode === "text";
+            if (pickText) text = hex;
+            else bg = hex;
+            render();
+        });
+        swatchesEl.appendChild(el);
+    });
+
+    render();
+</script>
+
+</body>
+</html>
